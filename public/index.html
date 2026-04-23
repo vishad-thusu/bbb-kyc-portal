@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student KYC Verification | BigBeautifulBuys</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #C9A84C;
+      --gold-light: #E8C96A;
+      --black: #0A0A0A;
+      --dark: #111111;
+      --card: #1A1A1A;
+      --border: #2A2A2A;
+      --text: #F0F0F0;
+      --muted: #888888;
+      --success: #22C55E;
+      --error: #EF4444;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--black);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--dark);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+    }
+    .logo-text {
+      font-size: 20px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+    .logo-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-left: auto;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 64px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(201,168,76,0.1);
+      border: 1px solid rgba(201,168,76,0.3);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(26px, 5vw, 40px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p { color: var(--muted); font-size: 15px; max-width: 480px; margin: 0 auto; line-height: 1.6; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+      width: 100%;
+      max-width: 640px;
+    }
+    @media (max-width: 500px) { .card { padding: 24px 18px; } }
+
+    /* Steps */
+    .steps { display: flex; align-items: center; margin-bottom: 36px; }
+    .step { display: flex; align-items: center; gap: 8px; flex: 1; }
+    .step-num {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700;
+      border: 2px solid var(--border); color: var(--muted); flex-shrink: 0;
+      transition: all 0.3s;
+    }
+    .step.active .step-num { background: var(--gold); border-color: var(--gold); color: var(--black); }
+    .step.done .step-num { background: var(--success); border-color: var(--success); color: #fff; }
+    .step-label { font-size: 12px; font-weight: 600; color: var(--muted); transition: color 0.3s; }
+    .step.active .step-label { color: var(--gold); }
+    .step.done .step-label { color: var(--success); }
+    .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 8px; }
+    .step-line.done { background: var(--success); }
+
+    /* Fields */
+    .field { margin-bottom: 18px; }
+    label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--muted); margin-bottom: 7px;
+      letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    input[type="text"], input[type="email"], select {
+      width: 100%;
+      background: var(--dark);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: 'Inter', sans-serif;
+      transition: border-color 0.2s;
+      outline: none;
+      appearance: none;
+    }
+    input[type="text"]:focus, input[type="email"]:focus, select:focus { border-color: var(--gold); }
+
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 16px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+      font-size: 14px;
+    }
+    select option { background: #1a1a1a; color: var(--text); }
+
+    /* Batch pills */
+    .batch-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    @media (max-width: 480px) { .batch-options { grid-template-columns: 1fr; } }
+    .batch-pill {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--dark);
+    }
+    .batch-pill:hover { border-color: var(--gold); background: rgba(201,168,76,0.05); }
+    .batch-pill.selected { border-color: var(--gold); background: rgba(201,168,76,0.12); }
+    .batch-pill input[type="radio"] { display: none; }
+    .batch-pill-icon { font-size: 20px; margin-bottom: 5px; }
+    .batch-pill-label { font-size: 12px; font-weight: 700; color: var(--text); }
+    .batch-pill-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .batch-pill.selected .batch-pill-label { color: var(--gold); }
+
+    /* Upload zones */
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    @media (max-width: 500px) { .upload-grid { grid-template-columns: 1fr; } }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 24px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .upload-zone:hover, .upload-zone.drag-over { border-color: var(--gold); background: rgba(201,168,76,0.04); }
+    .upload-zone.has-file { border-color: var(--success); border-style: solid; background: rgba(34,197,94,0.04); }
+    .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .zone-icon { font-size: 32px; margin-bottom: 8px; display: block; }
+    .zone-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+    .zone-hint { font-size: 11px; color: var(--muted); }
+    .zone-preview { display: none; width: 100%; height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+    .upload-zone.has-file .zone-preview { display: block; }
+    .upload-zone.has-file .zone-default { display: none; }
+    .check-icon {
+      display: none; width: 22px; height: 22px;
+      background: var(--success); border-radius: 50%;
+      align-items: center; justify-content: center;
+      font-size: 12px; margin: 0 auto 5px;
+    }
+    .upload-zone.has-file .check-icon { display: flex; }
+
+    /* Progress bar inside loading */
+    .ocr-progress { width: 100%; background: var(--border); border-radius: 100px; height: 4px; overflow: hidden; margin-top: 8px; }
+    .ocr-progress-bar { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); border-radius: 100px; width: 0%; transition: width 0.3s; }
+
+    /* Buttons */
+    .btn-submit {
+      width: 100%; padding: 16px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: var(--black); font-size: 16px; font-weight: 800;
+      border: none; border-radius: 12px; cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s; letter-spacing: 0.3px;
+    }
+    .btn-submit:hover { opacity: 0.92; }
+    .btn-submit:active { transform: scale(0.99); }
+    .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-new {
+      width: 100%; padding: 14px;
+      background: transparent; color: var(--gold); font-size: 14px; font-weight: 700;
+      border: 1px solid var(--gold); border-radius: 12px; cursor: pointer;
+      transition: background 0.2s; margin-top: 8px;
+    }
+    .btn-new:hover { background: rgba(201,168,76,0.08); }
+
+    /* Loading */
+    .loading-overlay { display: none; flex-direction: column; align-items: center; justify-content: center; padding: 40px; gap: 16px; }
+    .spinner { width: 48px; height: 48px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 14px; color: var(--muted); font-weight: 500; text-align: center; }
+
+    /* Result */
+    .result-screen { display: none; flex-direction: column; gap: 20px; }
+    .result-header { text-align: center; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .result-icon {
+      width: 56px; height: 56px;
+      background: rgba(34,197,94,0.15); border: 2px solid var(--success);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 24px; margin: 0 auto 14px;
+    }
+    .result-header h2 { font-size: 22px; font-weight: 800; }
+    .result-header p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+    .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 500px) { .data-grid { grid-template-columns: 1fr; } }
+    .data-item { background: var(--dark); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+    .data-item.full { grid-column: 1 / -1; }
+    .data-label { font-size: 10px; font-weight: 600; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+    .data-value { font-size: 14px; font-weight: 600; word-break: break-word; }
+
+    /* Error */
+    .error-banner {
+      display: none;
+      background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.4);
+      border-radius: 10px; padding: 13px 16px; font-size: 14px; color: #FCA5A5; margin-bottom: 18px;
+    }
+
+    .secure-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 14px; }
+
+    footer { border-top: 1px solid var(--border); padding: 18px 32px; text-align: center; font-size: 12px; color: var(--muted); }
+    footer span { color: var(--gold); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-text">BigBeautifulBuys</div>
+  <div class="logo-sub">Student KYC Portal</div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="hero-badge">🪪 Identity Verification</div>
+    <h1>Upload Your <span>Aadhar Card</span><br/>to Complete KYC</h1>
+    <p>Securely submit your Aadhar card to enrol in your selected trading course.</p>
+  </div>
+
+  <div class="card">
+
+    <div class="steps" id="stepsBar">
+      <div class="step active" id="step1"><div class="step-num">1</div><div class="step-label">Upload</div></div>
+      <div class="step-line" id="line1"></div>
+      <div class="step" id="step2"><div class="step-num">2</div><div class="step-label">Processing</div></div>
+      <div class="step-line" id="line2"></div>
+      <div class="step" id="step3"><div class="step-num">3</div><div class="step-label">Done</div></div>
+    </div>
+
+    <!-- Form -->
+    <div id="uploadForm">
+      <div class="error-banner" id="errorBanner"></div>
+
+      <div class="field">
+        <label for="studentName">Full Name</label>
+        <input type="text" id="studentName" placeholder="Enter your name as per Aadhar" />
+      </div>
+
+      <div class="field">
+        <label for="studentEmail">Email Address</label>
+        <input type="email" id="studentEmail" placeholder="your@email.com" />
+      </div>
+
+      <div class="field">
+        <label for="studentPhone">Phone Number</label>
+        <input type="text" id="studentPhone" placeholder="+91 98765 43210" />
+      </div>
+
+      <div class="field">
+        <label>Select Batch / Course Type</label>
+        <div class="batch-options" id="batchOptions">
+          <label class="batch-pill" id="pill-offline">
+            <input type="radio" name="batch" value="Offline Batch" />
+            <div class="batch-pill-icon">🏛️</div>
+            <div class="batch-pill-label">Offline</div>
+            <div class="batch-pill-sub">In-person centre</div>
+          </label>
+          <label class="batch-pill" id="pill-online">
+            <input type="radio" name="batch" value="Online Batch" />
+            <div class="batch-pill-icon">💻</div>
+            <div class="batch-pill-label">Online</div>
+            <div class="batch-pill-sub">Live classes</div>
+          </label>
+          <label class="batch-pill" id="pill-one">
+            <input type="radio" name="batch" value="1-on-1 Mentorship" />
+            <div class="batch-pill-icon">🎯</div>
+            <div class="batch-pill-label">1-on-1</div>
+            <div class="batch-pill-sub">Private coaching</div>
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Aadhar Card — Upload Both Sides</label>
+      </div>
+      <div class="upload-grid">
+        <div class="upload-zone" id="frontZone">
+          <input type="file" id="frontInput" accept="image/jpeg,image/png,image/webp" />
+          <div class="zone-default">
+            <span class="zone-icon">🪪</span>
+            <div class="zone-title">Front Side</div>
+            <div class="zone-hint">JPG or PNG · Max 10MB</div>
+          </div>
+          <div class="check-icon">✓</div>
+          <img class="zone-preview" id="frontPreview" alt="Front" />
+          <div class="zone-title" id="frontFileName" style="font-size:11px;color:var(--muted)"></div>
+        </div>
+        <div class="upload-zone" id="backZone">
+          <input type="file" id="backInput" accept="image/jpeg,image/png,image/webp" />
+          <div class="zone-default">
+            <span class="zone-icon">🔄</span>
+            <div class="zone-title">Back Side</div>
+            <div class="zone-hint">JPG or PNG · Max 10MB</div>
+          </div>
+          <div class="check-icon">✓</div>
+          <img class="zone-preview" id="backPreview" alt="Back" />
+          <div class="zone-title" id="backFileName" style="font-size:11px;color:var(--muted)"></div>
+        </div>
+      </div>
+
+      <button class="btn-submit" id="submitBtn" onclick="submitForm()">Verify &amp; Submit KYC →</button>
+      <div class="secure-note">🔒 Your data is used only for enrollment verification and never shared.</div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loadingText">Initialising OCR...</div>
+      <div style="width:100%;max-width:280px">
+        <div class="ocr-progress"><div class="ocr-progress-bar" id="progressBar"></div></div>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-screen" id="resultScreen">
+      <div class="result-header">
+        <div class="result-icon">✓</div>
+        <h2>KYC Submitted Successfully</h2>
+        <p>Your details have been recorded. Our team will confirm your enrollment shortly.</p>
+      </div>
+      <div class="data-grid" id="dataGrid"></div>
+      <button class="btn-new" onclick="resetForm()">Submit Another Entry</button>
+    </div>
+
+  </div>
+</main>
+
+<footer>© 2025 <span>BigBeautifulBuys.com</span> · All rights reserved · Student KYC Portal</footer>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────────────────────
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzg-kp1fr6GKWFUwgbuN79ihcoZAJ-KMyIsfukeSYFWMW9guZDTlPNbqPQ45RU2Pxj9Tg/exec';
+
+  const HEADERS = ['Submitted At','Student Name','Email','Phone','Batch',
+                   'Name on Aadhar','Date of Birth','Gender','Aadhar Number','Address','Pincode'];
+
+  // ── Batch pill selection ────────────────────────────────────────────────────
+  document.querySelectorAll('.batch-pill input[type="radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.querySelectorAll('.batch-pill').forEach(p => p.classList.remove('selected'));
+      radio.closest('.batch-pill').classList.add('selected');
+    });
+  });
+
+  // ── Upload zones ────────────────────────────────────────────────────────────
+  function setupZone(inputId, zoneId, previewId, fileNameId) {
+    const input = document.getElementById(inputId);
+    const zone  = document.getElementById(zoneId);
+    const prev  = document.getElementById(previewId);
+    const fname = document.getElementById(fileNameId);
+
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return;
+      zone.classList.add('has-file');
+      fname.textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = e => { prev.src = e.target.result; };
+      reader.readAsDataURL(file);
+    });
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('drag-over');
+      const dt = e.dataTransfer;
+      if (dt.files[0]) {
+        // Assign via DataTransfer
+        const container = new DataTransfer();
+        container.items.add(dt.files[0]);
+        input.files = container.files;
+        input.dispatchEvent(new Event('change'));
+      }
+    });
+  }
+  setupZone('frontInput','frontZone','frontPreview','frontFileName');
+  setupZone('backInput','backZone','backPreview','backFileName');
+
+  // ── Steps ───────────────────────────────────────────────────────────────────
+  function setStep(n) {
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById('step'+i).className = 'step'+(i<n?' done':i===n?' active':'');
+      if (i < 3) document.getElementById('line'+i).className = 'step-line'+(i<n?' done':'');
+    }
+  }
+
+  function showError(msg) {
+    const b = document.getElementById('errorBanner');
+    b.textContent = msg; b.style.display = 'block';
+    setTimeout(() => b.style.display = 'none', 7000);
+  }
+
+  function setProgress(pct, msg) {
+    document.getElementById('progressBar').style.width = pct + '%';
+    if (msg) document.getElementById('loadingText').textContent = msg;
+  }
+
+  // ── OCR ─────────────────────────────────────────────────────────────────────
+  async function runOCR(file, progressStart, progressEnd, label) {
+    return new Promise((resolve, reject) => {
+      Tesseract.recognize(file, 'eng', {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            const pct = progressStart + (m.progress * (progressEnd - progressStart));
+            setProgress(Math.round(pct), `Reading ${label}... ${Math.round(m.progress * 100)}%`);
+          }
+        }
+      }).then(({ data: { text } }) => resolve(text || '')).catch(reject);
+    });
+  }
+
+  // ── Parser ──────────────────────────────────────────────────────────────────
+  function parseAadhar(text) {
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    const out = { name:'', dob:'', gender:'', aadharNumber:'', address:'', pincode:'' };
+
+    // Aadhar number
+    for (const m of [...text.matchAll(/\b(\d{4}[\s\-]?\d{4}[\s\-]?\d{4})\b/g)]) {
+      const d = m[1].replace(/[\s\-]/g, '');
+      if (d.length === 12) {
+        out.aadharNumber = d.replace(/(\d{4})(\d{4})(\d{4})/, '$1 $2 $3');
+        break;
+      }
+    }
+
+    // DOB
+    const dobRe = [
+      /(?:DOB|D\.O\.B\.?|Date\s*of\s*Birth)\s*[:\-]?\s*(\d{2}[\/\-]\d{2}[\/\-]\d{4})/i,
+      /(?:DOB|D\.O\.B\.?|Date\s*of\s*Birth)\s*[:\-]?\s*(\d{4})/i,
+      /(?:Year\s*of\s*Birth|YOB)\s*[:\-]?\s*(\d{4})/i,
+      /\b(\d{2}[\/\-]\d{2}[\/\-]\d{4})\b/
+    ];
+    for (const r of dobRe) { const m = text.match(r); if (m) { out.dob = m[1]; break; } }
+
+    // Gender
+    const gm = text.match(/\b(MALE|FEMALE|TRANSGENDER|Male|Female|Transgender|पुरुष|महिला)\b/);
+    if (gm) {
+      const g = gm[1];
+      out.gender = g === 'पुरुष' ? 'Male' : g === 'महिला' ? 'Female'
+        : g.charAt(0).toUpperCase() + g.slice(1).toLowerCase();
+    }
+
+    // Name — 5-strategy cascade
+    const skipRe = /\b(DOB|Date|Address|Male|Female|Transgender|Aadhaar|UIDAI|India|Government|VID|Download|Unique|Identification|Authority|Help|Centre|www|issuer|digitally)\b/i;
+    const isName = s => s.length >= 3 && s.length <= 60 && /^[A-Za-z][A-Za-z\s\.]{2,}$/.test(s) && !skipRe.test(s);
+
+    const nameLbl = text.match(/(?:^|\n)\s*(?:Name|नाम)\s*[:\-]\s*([A-Za-z][A-Za-z\s]{2,40})/im);
+    if (nameLbl) { out.name = nameLbl[1].trim(); }
+
+    if (!out.name) {
+      for (let i = 0; i < lines.length; i++) {
+        if (/Government\s*of\s*India/i.test(lines[i])) {
+          for (let j = i+1; j < Math.min(i+5, lines.length); j++) {
+            if (isName(lines[j])) { out.name = lines[j]; break; }
+          }
+          if (out.name) break;
+        }
+      }
+    }
+    if (!out.name && out.dob) {
+      const di = lines.findIndex(l => l.includes(out.dob));
+      if (di > 0) for (let i = di-1; i >= Math.max(0,di-3); i--) { if (isName(lines[i])) { out.name = lines[i]; break; } }
+    }
+    if (!out.name && out.gender) {
+      const gi = lines.findIndex(l => new RegExp('\\b'+out.gender+'\\b','i').test(l));
+      if (gi >= 0) for (let j = gi+1; j < Math.min(gi+4,lines.length); j++) { if (isName(lines[j])) { out.name = lines[j]; break; } }
+    }
+    if (!out.name) { for (const l of lines) { if (isName(l)) { out.name = l; break; } } }
+
+    // Pincode
+    for (const m of [...text.matchAll(/\b([1-9]\d{5})\b/g)]) {
+      if (!out.aadharNumber.includes(m[1])) { out.pincode = m[1]; break; }
+    }
+
+    // Address — after "Address:" label
+    const addrIdx = lines.findIndex(l => /^(?:Address|पता)\s*[:\-]?/i.test(l));
+    if (addrIdx !== -1) {
+      const parts = [];
+      const first = lines[addrIdx].replace(/^(?:Address|पता)\s*[:\-]?\s*/i,'').trim();
+      if (first) parts.push(first);
+      for (let i = addrIdx+1; i < lines.length; i++) {
+        const l = lines[i];
+        if (/^(DOB|Date of Birth|Gender|Aadhaar|UIDAI|VID|www\.)/i.test(l)) break;
+        parts.push(l);
+        if (/\b[1-9]\d{5}\b/.test(l)) break;
+      }
+      out.address = parts.join(', ').replace(/,\s*,/g,',').trim();
+    }
+
+    // Address fallback — lines before pincode
+    if (!out.address && out.pincode) {
+      const pi = lines.findIndex(l => l.includes(out.pincode));
+      if (pi > 0) {
+        const parts = [];
+        for (let i = Math.max(0, pi-8); i <= pi; i++) {
+          const l = lines[i];
+          if (/^(DOB|Date|Gender|Government|UIDAI|Aadhaar|VID|\d{4}\s\d{4})/i.test(l)) continue;
+          if (/^(MALE|FEMALE|TRANSGENDER)/i.test(l)) continue;
+          parts.push(l);
+        }
+        out.address = parts.join(', ').replace(/,\s*,/g,',').trim();
+      }
+    }
+
+    return out;
+  }
+
+  // ── Submit ──────────────────────────────────────────────────────────────────
+  async function submitForm() {
+    const name  = document.getElementById('studentName').value.trim();
+    const email = document.getElementById('studentEmail').value.trim();
+    const phone = document.getElementById('studentPhone').value.trim();
+    const batch = document.querySelector('input[name="batch"]:checked')?.value || '';
+    const front = document.getElementById('frontInput').files[0];
+    const back  = document.getElementById('backInput').files[0];
+
+    if (!name)  return showError('Please enter your full name.');
+    if (!email) return showError('Please enter your email address.');
+    if (!batch) return showError('Please select a batch type.');
+    if (!front) return showError('Please upload the front side of your Aadhar card.');
+    if (!back)  return showError('Please upload the back side of your Aadhar card.');
+
+    document.getElementById('uploadForm').style.display = 'none';
+    document.getElementById('loadingOverlay').style.display = 'flex';
+    setStep(2);
+    setProgress(5, 'Starting OCR engine...');
+
+    try {
+      const frontText = await runOCR(front, 10, 50, 'front');
+      const backText  = await runOCR(back, 55, 90, 'back');
+      setProgress(92, 'Parsing details...');
+
+      const parsed = parseAadhar(frontText + '\n' + backText);
+      parsed.studentName  = name;
+      parsed.studentEmail = email;
+      parsed.studentPhone = phone;
+      parsed.batch        = batch;
+      parsed.submittedAt  = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+      setProgress(96, 'Saving to records...');
+      await pushToSheet(parsed);
+
+      setProgress(100, 'Done!');
+      document.getElementById('loadingOverlay').style.display = 'none';
+      renderResult(parsed);
+      setStep(3);
+
+    } catch (err) {
+      document.getElementById('loadingOverlay').style.display = 'none';
+      document.getElementById('uploadForm').style.display = 'block';
+      setStep(1);
+      showError(err.message || 'Something went wrong. Please try again.');
+    }
+  }
+
+  // ── Sheet ───────────────────────────────────────────────────────────────────
+  async function pushToSheet(p) {
+    const row = [
+      p.submittedAt, p.studentName, p.studentEmail, p.studentPhone, p.batch,
+      p.name, p.dob, p.gender, p.aadharNumber, p.address, p.pincode
+    ];
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ headers: HEADERS, row }),
+      mode: 'no-cors'
+    });
+    // no-cors means we can't read the response — that's fine, Apps Script will still process it
+  }
+
+  // ── Render result ───────────────────────────────────────────────────────────
+  function maskAadhar(n) {
+    if (!n) return 'Not detected';
+    const c = n.replace(/\s/g,'');
+    return 'XXXX XXXX ' + c.slice(-4);
+  }
+
+  function renderResult(d) {
+    const fields = [
+      { label:'Student Name',    value: d.studentName },
+      { label:'Email',           value: d.studentEmail },
+      { label:'Phone',           value: d.studentPhone || '—' },
+      { label:'Batch',           value: d.batch },
+      { label:'Name on Aadhar',  value: d.name  || 'Not detected' },
+      { label:'Date of Birth',   value: d.dob   || 'Not detected' },
+      { label:'Gender',          value: d.gender || 'Not detected' },
+      { label:'Aadhar Number',   value: maskAadhar(d.aadharNumber) },
+      { label:'Pincode',         value: d.pincode || 'Not detected' },
+      { label:'Address',         value: d.address || 'Not detected', full: true },
+      { label:'Submitted At',    value: d.submittedAt, full: true },
+    ];
+    document.getElementById('dataGrid').innerHTML = fields.map(f => `
+      <div class="data-item${f.full?' full':''}">
+        <div class="data-label">${f.label}</div>
+        <div class="data-value">${f.value}</div>
+      </div>`).join('');
+    document.getElementById('resultScreen').style.display = 'flex';
+  }
+
+  // ── Reset ───────────────────────────────────────────────────────────────────
+  function resetForm() {
+    ['studentName','studentEmail','studentPhone'].forEach(id => document.getElementById(id).value = '');
+    document.querySelectorAll('input[name="batch"]').forEach(r => r.checked = false);
+    document.querySelectorAll('.batch-pill').forEach(p => p.classList.remove('selected'));
+    ['frontInput','backInput'].forEach(id => document.getElementById(id).value = '');
+    ['frontZone','backZone'].forEach(id => document.getElementById(id).classList.remove('has-file'));
+    ['frontPreview','backPreview'].forEach(id => document.getElementById(id).src = '');
+    ['frontFileName','backFileName'].forEach(id => document.getElementById(id).textContent = '');
+    document.getElementById('uploadForm').style.display = 'block';
+    document.getElementById('resultScreen').style.display = 'none';
+    setStep(1); setProgress(0);
+  }
+</script>
+</body>
+</html>
